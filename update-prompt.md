@@ -54,6 +54,31 @@ SOURCE & DATA-QUALITY RULES (added Nov 2026 after the Nov 16 run):
   hypotheses to verify, and report where evidence is thin.
 - If a requested fact cannot be sourced, say so in the final report rather than filling the cell.
 
+SOURCE & DATA-QUALITY RULES (added Dec 2026 after the Dec 22 run):
+- JGB 10Y: fetch the MOF CSV directly — curl https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/jgbcme.csv
+  (current month; historical file jgbcm_all.csv). Read the column by its HEADER ("10Y"), never by position: a
+  research agent once reported 1.989% (wrong column) when the true 10Y was 2.754%.
+- curl to FRED and home.treasury.gov can hang or return nothing from this machine. Use WebFetch / a web-fetch agent
+  for those, and always run curl with a timeout (curl -m 30). Never let a hung background fetch block the run.
+- Treasury par yields: home.treasury.gov TextView (daily_treasury_yield_curve, field_tdr_date_value_month=YYYYMM)
+  is the primary source for 3Y/10Y/30Y and the real-yield (TIPS) curve.
+- If the user declines a WebFetch (e.g. pv-magazine, Barchart), do not retry it. Use a search snippet only if it
+  is labelled "(search snippet only — not opened)" in the cell note, keep ~, and list it in the final report.
+- When two trackers disagree (e.g. Dec 2026 COMEX deliveries: goldsilver.ai 9,657 contracts vs thevaultreport
+  3,252), show the better-sourced figure with ~, name BOTH sources in the note, and flag the conflict in the
+  final report. Do not average them or silently pick one.
+- NEVER invent dates. Release dates for payrolls, CPI, BOJ meetings and similar must come from the issuer's
+  published calendar (BLS, BEA, BOJ). If the calendar was not opened, write "(BLS schedule)" instead of a day.
+- Trade-press superlatives ("largest since June", "record") need a source you have actually read. If you can't
+  verify one against the table history, drop it.
+- Spot vs settlement: CME settlements are rarely fetchable. A Kitco/press spot close is acceptable with ~ and the
+  note "spot; not CME-verified". WTI: state the basis (EIA spot vs NYMEX front-month) in the cell note and keep it
+  consistent month to month.
+- Distinguish official from derived numbers in every note. Example: India Nov imports $2.83bn is official (trade
+  release); "~2,000t" is dashboard arithmetic (value ÷ average price) and must be labelled so.
+- Before any edits, run the INDEPENDENT DATA AUDIT in run-audit.md (Part A). After all phases, run the
+  SECTION-BY-SECTION AUDIT (Part B) before the Final Step.
+
 TABLE INTEGRITY RULES (added Nov 2026 — a dropped Sep cell shifted history one month in 5 DS rows):
 - NEW MONTH = INSERT, NEVER OVERWRITE. Add a new first data cell and leave every existing cell in place.
   The old col-current cell becomes the previous month's cell and keeps its value (drop only its col-current class).
@@ -87,6 +112,23 @@ not be green if its value is a carry-forward more than ~4 weeks old, was restate
 watch and label it "(stale)" / "(carried)". Re-evaluate all dots and the stage badge every update (Phase 4b).
 If a series is restated or its basis changes (e.g. SHFE 868t → 1,407t, Reg/OI formula), recalibrate the thresholds or
 flag the series break in the row note — never leave thresholds set on the old basis.
+- Other DS rows use the thresholds in their row labels: Shanghai premium >+$2 mid-v (≥+$10 hi-v); India premium
+  >+$2 mid-v, >+$5 hi-v; PSLV premium >5% mid-v; US Mint ≥2 mid / ≥4 hi Moz; SGE withdrawals ≥12 mid / ≥18 hi Moz;
+  China HS-7106 ≥500 mid / ≥700 hi t; COMEX delivery ≥10 mid / ≥20 hi Moz; India total imports ≥300 mid / ≥500 hi t;
+  ETF holdings >720 Moz hi-v.
+
+COLOUR RULES — GENERAL (added Dec 2026; the audit found dozens of hand-coloured cells contradicting their thresholds):
+- Same principle for UST (watch-v / warn-v) and MDS private credit (pc-watch / pc-warn / pc-stress / pc-crisis):
+  colour comes from the row-label threshold, on every column.
+- "Above X" / "below X" are STRICT. A value equal to the threshold is not breached (Debt maturing ~9.5 with
+  "above $9.5T = warn" is watch, not warn; 30Y tail +1.0 with "above +1.0" is uncoloured).
+- Recolour by script, not by hand: parse each row's thresholds, then reclassify all 24 cells, keeping col-current /
+  col-divider. Strip HTML entities BEFORE parsing numbers. The placeholder "~&#8212;" contains the digits 8212, and
+  a naive parser coloured seven empty cells hi-v in the Dec run. Placeholders never carry a colour class.
+- When a dot or value says "(carried)" or "(stale)", its chain dot is watch, never ok. Stage badges follow the
+  worst dot: this applies to the UST chain (badge text OK/WATCH/WARNING — not "AMBER") as well as the DS chain.
+- If row-label thresholds and this prompt disagree, align the row label to this prompt in the same commit and say so.
+  Dec 2026 alignments: COMEX Registered <120 mid / <80 hi; Reg/OI <0.35 mid / <0.25 hi.
 
 ---
 
@@ -148,8 +190,9 @@ Read the inline <!-- METRIC: Fed Funds Rate --> comment for full sourcing detail
 Source: FOMC press release (federalreserve.gov/monetarypolicy/openmarket.htm) — issued same day as each decision.
 Report the UPPER BOUND of the FOMC target range (e.g., 3.50–3.75% → enter 3.75). Do NOT use EFFR.
 No ~ if sourced from a confirmed FOMC press release. Carry forward UNCHANGED between meetings.
-KNOWN ANCHORS: Jan 2025 = 4.50 | Jan 2026 = 3.75 (after 3 cuts: May/Sep 2025, Jan 2026) | Sep 2026 = 4.00 (hike Sep 17) | Oct 28 2026 = hold 3.75–4.00 (10–2) | next FOMC Dec 8–9 (hike ~89% priced Nov 13).
-Dot-plot after Sep 2026 hike: one more hike this year → ~4.25% by year-end.
+KNOWN ANCHORS: Jan 2025 = 4.50 | Jan 2026 = 3.75 (after 3 cuts: May/Sep 2025, Jan 2026) | Sep 2026 = 4.00 (hike Sep 17) | Oct 28 2026 = hold 3.75–4.00 (10–2) | Dec 9 2026 = 4.25 (hike to 4.00–4.25, 12–0) | next FOMC Jan 26–27 2027.
+Dec 2026 SEP median: 4.1 (2026) / 4.6 (2027) / 4.1 (2028), longer run 3.4. When a new SEP is published, also
+update the "Current:" and dot-plot lines in the Fed Funds METRIC comment.
 WARN ≥ 4.50%. ALARM ≥ 5.00%.
 !! NEVER interpolate between FOMC meetings — rate is a step function, not a ramp !!
 Note: this row appears in BOTH the MDS table (row-fx) AND the UST tab Funding Pressure group.
@@ -163,7 +206,11 @@ Update both cells from the same confirmed FOMC source.
 **Gold Shanghai ($/oz)** — SGE Au9999 CNY/g × 31.1035 ÷ USD/CNY. Always mark ~.
 **Gold/Silver Ratio** — CALCULATED: Gold COMEX ÷ Silver COMEX. Round to nearest integer. Mark ~ if either input is ~.
 
-**Silver net premium / Gold net premium** — CALCULATED: ((Shanghai − COMEX) ÷ COMEX) × 100. Always mark ~.
+**Silver net premium (%)** — CALCULATED NET OF VAT: ((Shanghai − COMEX) ÷ COMEX) × 100 − 13. Always mark ~.
+  The row label says "above 0% = demand above VAT floor", so a gross figure (e.g. +12%) is WRONG here: it reads as a
+  strong bid when it is really a ~−1% discount. Historical cells before Nov 2026 are on a mixed basis, as noted in the
+  MDS note. The DS "Shanghai vs LBMA ($/oz) — net of 13% VAT" row must agree in sign with this cell.
+**Gold net premium (%)** — ((Shanghai − COMEX) ÷ COMEX) × 100 (gold has no 13% VAT adjustment in this row). Mark ~.
 **Silver backwardation / Gold backwardation** — CME front-month minus 3-month settlement.
   Values: "yes" (>15¢), "mild" (1–15¢), "—" (contango). Classes: sig-stress / sig-mild / sig-none.
 
@@ -171,7 +218,8 @@ Update both cells from the same confirmed FOMC source.
 
 **COMEX Registered (moz)**
 Source: goldsilver.ai or thevaultreport.com (daily CME warehouse report). Round to 1 decimal.
-WARN < 100 moz. ALARM < 80 moz. Also update this value in the DS tab Exchange Inventories table independently.
+WARN < 120 moz. ALARM < 80 moz (aligned with the DS colour rules, Dec 2026). Also update this value in the DS
+tab Exchange Inventories table independently.
 
 **SHFE Silver (moz)**
 Source: SHFE daily warrant stock report (shfe.com.cn) or CEIC.
@@ -194,7 +242,15 @@ WARN < 35 moz. ALARM < 28 moz. Also update in DS tab independently.
 ### Group 6: Private Credit Stress — Early Warning Indicators
 
 Read each metric's inline <!-- METRIC: --> comment for exact source, thresholds, and critical notes.
-Threshold colour classes: pc-warn (warning), pc-stress (alarm). Apply them to the <td> contents when thresholds are breached.
+!! THRESHOLDS: the 5-band calibration printed in each ROW LABEL (Sep 21 2026) is authoritative. The 3-band
+   WARN/ALARM figures listed below are LEGACY and kept only for context. Where they differ, the row label wins. !!
+Classes: pc-watch / pc-warn / pc-stress / pc-crisis. Row-label bands (Dec 2026):
+  BDC P/NAV OK ≥0.88 / watch 0.78–0.88 / warning 0.70–0.78 / alarm <0.70 · LSTA distress 3.5 / 5 / 10 / 18% ·
+  HY OAS 300 / 400 / 600 / 900bp · non-accruals 2 / 3 / 5% · dual-track 3 / 4.5 / 6 / 10% · HY distress 8 / 12% ·
+  loan bid 97 / 94 / 87 / 76¢ · CLO equity 10 / 5 / 0 / −16% · refi % of T12M avg 80 / 50 / 30 / 15 · PIK % of mkt/yr 4 / 6 / 8.
+The metrics reference modal must show the same bands. Check this whenever a row label changes.
+Quarterly series (non-accruals) are a STEP function by quarter: all three months of a quarter carry the quarter's
+value, and later months carry it until the next 10-Q/10-K. Do not drift ±0.1 month to month.
 
 **BDC sector Price/NAV (x)** — VanEck BIZD ETF vs reported NAV (vaneck.com). WARN < 0.85x. ALARM < 0.80x. Round to 2 decimal.
 **LSTA distress ratio (% loans <80¢)** — PitchBook LCD (pitchbook.com). WARN > 5%. ALARM > 7%.
@@ -260,7 +316,17 @@ The UST tab Monthly Treasury Stress Metrics table has five row groups:
 **Funding Pressure — Fed Funds Rate (upper bound %)**: first row in the Funding Pressure group.
 Source: FOMC press release (same as Phase 1). Upper bound of target range. No ~ if confirmed.
 Thresholds: watch-v class ≥ 4.50%; warn-v class ≥ 5.00%. Carry forward between meetings.
-Current anchor: 4.00% (Sep 16–17, 2026 FOMC: +25bps hike, unanimous 12-0; next FOMC Oct 27–28).
+Current anchor: 4.25% (Dec 8–9, 2026 FOMC: +25bps to 4.00–4.25%, 12–0; next FOMC Jan 26–27 2027).
+
+UST-specific rules (Dec 2026):
+- Recolour every column of the Monthly Treasury Stress Metrics table from the row thresholds (see COLOUR RULES — GENERAL).
+- The UST table is NOT covered by check_tables.py. Verify 25 cells per data row by script. Count <td> only:
+  counting "<th" also matches "<thead" and gives a false 26.
+- Debt maturing ≤12M, WAM and net interest/revenue usually have no new print in a fortnight. If carried, say so in
+  the snote ("Carried forward, not re-sourced this update"). A partial-month figure (e.g. net bill issuance from the
+  Dec 1–7 DTS only) must say which days it covers.
+- Buyback wording: report offered vs accepted vs cap for each thin operation, and give the reason if Treasury states
+  one (e.g. "offers rejected on price").
 
 Key sources:
 - Fed Funds Rate: federalreserve.gov/monetarypolicy/openmarket.htm (same source as Phase 1)
@@ -311,6 +377,19 @@ circular from Apr 2026. Track AUM growth in silver ETFs/MFs (AMFI monthly data: 
 For each policy: update the "Last Updated" date, current status badge (Active / Watch / Suspended),
 and any new detail text. Add a new event entry if a material change occurred.
 
+India-tab rules (Dec 2026):
+- Price-dependent figures go stale when silver moves. Recompute every run: duty arbitrage (15% × current COMEX $/oz),
+  INR→USD conversions (₹2.5 lakh at the current USD/INR), and "$X below record" for FX reserves.
+- When appending a new dated update to a card value, delete the superseded clause it replaces (e.g. an older
+  "no rate change found through 4 Dec"). Do not let two "as of" statements contradict each other.
+- Sweep narrative paragraphs (not just data rows) for "As of <old month>" / "currently" / "now" phrases.
+  Rewrite them as dated history or update them.
+- When a new official document is issued (e.g. MNRE O.M. 283/80/2026-GRID SOLAR, Dec 16), add it to the card's
+  "Government sources" links and to the "Key implementation history" paragraph, not only to a data row.
+- Link labels must name the latest revision (e.g. "ALMM List II — Revision 15"), not an old one.
+- Technical claims need a caveat when the evidence is mixed. Example: PERC uses less silver per watt than
+  standard TOPCon, so "Indian cells are more silver-intensive" holds for HJT and thrifted TOPCon only.
+
 Commit and push: "data([MMM-YY]): update India Policies tab"
 
 ---
@@ -331,7 +410,9 @@ Update the ds-signal-asof div: change the date to [INSERT LAST TRADING DAY].
 Each ds-mrow shows a current value in ds-mval and a signal dot (ds-mdot class: ok / watch / warn).
 Update the ds-mval text for COMEX Registered, Reg/OI coverage, LBMA vault holdings, and SHFE
 deliverable to match Phase 1 confirmed values. Then update each ds-mdot class:
-- COMEX Registered: warn if <100 moz, alarm (warn class) if <80 moz, watch if 100–120, ok if >120
+- COMEX Registered: warn class if <80 moz (alarm), watch if 80–120, ok if ≥120
+- Reg/OI coverage: warn class if <0.25x, watch if 0.25–0.35x, ok if ≥0.35x
+- Lease rates: warn class if >3%, watch if >1.5%; spot–3M: warn if <−15¢, watch if −1 to −15¢, ok if contango
 - SHFE deliverable: alarm (warn class) if <28 moz, warn if <35 moz, ok if ≥35 moz
 - Update Stage badges (s-ok / s-watch / s-warn) on each ds-stage div based on the worst dot within it.
 
@@ -354,10 +435,15 @@ Monthly col-current update.
 
 ### 4e. Annual supply/demand balance table (ds-annual)
 
-NOTE (Nov 2026): the Metals Focus/Silver Institute INTERIM review (Nov 12) revised 2026 to a 35 Moz deficit
-before funds (WSS April: 46.3) and ~+10 Moz surplus after expected 45 Moz ETP outflows. Its full tables were
-not retrieved, so the 2026E column still shows the April WSS base with the revision documented in the snote.
-When the full interim tables are available (silverinstitute.org), restate the 2026E column and the scenario table.
+NOTE (updated Dec 2026): the 2025 and 2026E columns were RESTATED on Dec 4 2026 to the Nov 12 interim review
+(2026E: supply 1,045, demand 1,081, deficit 35, ETP −45 memo, balance less ETPs +10). 2021–2024 remain on the
+WSS-2026 basis (ETF inside total demand). The 2027P–2030P SUB-ROWS (solar, electronics, brazing, jewellery,
+photography) are still built on the old WSS basis, so they need a full rebuild to the interim-review basis.
+This is open work: do it when the April 2027 WSS lands, or earlier if asked. Keep these consistent every run:
+cumulative deficit (~−525), the Unallocated gap row values vs the snote text, solar y/y % vs the solar row,
+and the critical-evaluation bullets (prices in them, e.g. "$52", go stale fast).
+Snippet-only figures (e.g. Metals Focus 38.8 Moz, Dec 18, pv-magazine) go in the ds-balance ds-snote, labelled
+unverified, and never restate the table.
 
 !! NEVER use your own estimates or prior-year extrapolations for this table. ALWAYS use WSS-published figures. !!
 
@@ -437,6 +523,16 @@ Monthly col-current update.
 - IIBX channel (tonnes): iibx.co.in monthly volume data.
 - Non-IIBX channel: India total minus IIBX.
 
+DS-tab structural rules (Dec 2026):
+- Notes go INSIDE <div class="ds-snote">, never inside the section header (.ds-section-header / .ds-sarrow). In the
+  Dec run, a note pasted into <div class="ds-sarrow"> rendered as a rotated arrow box.
+- Reg/OI formula: Registered (moz) ÷ (OI in k contracts × 5,000 oz ÷ 1,000) = Registered ÷ (OI_k × 5). Recompute
+  any column whose OI or Registered changed. All history was recomputed on this formula Dec 23 2026.
+- Months with no new print in demand rows (US Mint, SGE, China customs) get "~&#8212;", not a silent copy of the
+  prior month.
+- Row-label "Confirmed: …" anchor lists and "currently ~X" phrases must be extended or rewritten when the
+  current value moves.
+
 Before committing: run the cell-count check from TABLE INTEGRITY RULES on all DS tables and confirm the
 Registered ÷ Eligible = Reg/Eligible cross-check passes for the new column and the previous two months.
 Commit and push: "data([MMM-YY]): update Silver Demand Supply tab"
@@ -462,6 +558,13 @@ For each table:
 5. Add new rows for any central banks that made notable purchases/sales not yet in the table.
 6. Update the "Total (t)" column for each entity (this may be the most recent quarterly figure).
 7. Check World Gold Council data for Q-o-Q changes of note (purchases >5t are significant).
+8. (Dec 2026) Bars: each gold-table cell has data-v (net tonnes). Bar width = |v| ÷ max|v| in that ROW × 100,
+   class buy (>0) / sell (<0) / neu (0). Recompute the whole row whenever any cell changes, by script.
+9. Derived quarterly values (e.g. Turkey Q3 = WGC YTD − Q1 − Q2) are allowed with ~ and the derivation stated in the
+   cb-note. Never leave "n/a" when the YTD arithmetic gives the figure.
+10. A holdings level (e.g. "8,133.5t") must never sit in a quarterly-flow column. Flow cells show tonnes or "no change".
+11. Remove forward-looking notes that have since happened (e.g. "Q4 column will be added…; Nov PBoC data due ~Dec 7").
+    Rewrite superseded "reserves now 632t vs 700t target" style sentences as dated history.
 
 Commit and push: "data([MMM-YY]): update Central Bank Bullion Holdings tab"
 
@@ -557,6 +660,16 @@ For each significant event found:
 4. Write a concise title (≤12 words), a detail paragraph (2–4 sentences with specific data),
    and a signal line describing what it means for the silver thesis (bull/bear/neutral).
 5. If the event confirms or stress-tests one of the nine drivers, note which driver in the signal.
+6. (Dec 2026) Event category must match the badge: event--{cat} and badge--{cat} use the SAME suffix (an ALMM
+   event is event--almm / badge--almm, a yen intervention is boj, an import event is duty).
+7. Put each event in the month it happened. Check the date in the title against the month-block.
+
+### 6c. Past-event sweep (Dec 2026 — do every run)
+Every projected/watch event whose date is now in the past must be resolved. Mark it completed and confirmed with an
+"Outcome:" sentence, or, if a numeric target was missed, mark it completed with a "Not met" pill (class
+status-confirmed) and a signal line. Future events (next 2–3 months) that rest on assumptions the data now
+contradicts get a "Reality check (date):" sentence. Do not silently leave them as written. Phase-header notes
+with prices or levels need the same check.
 
 Commit and push: "timeline([MMM-YY]): update milestone statuses and add [N] new events"
 
@@ -589,8 +702,39 @@ weakened, or changed character. Then update the Thesis tab as follows:
 
 7. **Thesis integrity check**: Re-read the full Thesis tab and confirm it is internally consistent
    with the Market Data and Timeline updates made in this session. Fix any stale numbers.
+   Dec 2026 specifics: recompute the $300 arithmetic (gold needed = 300 × current G/S), drawdown-from-peak
+   percentages, and any "$X absorbed at $Y" figures at the current price. Check that every driver badge
+   (thesis-driver-badge) has balanced </div> tags: a stray </div> in D2 broke the layout before.
 
 Commit and push: "thesis([MMM-YY]): update thesis tab with [MMM-YY] data"
+
+---
+
+## PHASE 8 — SECTION-BY-SECTION AUDIT (added Dec 2026)
+
+Run Part B of run-audit.md: a page-by-page, section-by-section audit for consistency, completeness and recency.
+Apply the findings in one batch per tab and commit each batch:
+  "fix([MMM-YY]): audit fixes to <tab(s)>"
+Then re-run all the verification checks in run-audit.md Part C.
+
+---
+
+## ENGINEERING NOTES (Dec 2026)
+
+- Edit the HTML with small Python scripts. Every exact-string replacement asserts the old text occurs exactly
+  once (assert t.count(old) == 1) so a stale or duplicated match fails loudly instead of editing the wrong place.
+- Row labels are duplicated in the metrics modal. To target a table row, match "<td>Label<span" (the table cell
+  carries a direction <span>; the modal cell does not).
+- Read/write with encoding="utf-8" and newline="" (keep line endings). Set PYTHONIOENCODING=utf-8 for any script
+  that prints ₹ or other non-ASCII text (Windows console UnicodeEncodeError).
+- check_tables.py runs with python -I. Helper scripts that import a local module must run without -I (from the
+  scratchpad directory, not the project).
+- After every batch:
+    python -I check_tables.py
+    div balance: count of <div\b equals count of </div>
+    UST / CB rows: 25 <td> per data row (MDS / UST / DS month tables)
+- Commit only silver-thesis-key-milestones.html (plus CLAUDE.md / prompt docs in their own commits). Never commit
+  *.bak* or references/private-credit-thresholds.md.
 
 ---
 
@@ -615,3 +759,8 @@ Report a summary of:
 - Which driver statuses changed
 - How many new timeline events were added
 - Any data that could not be confirmed from official sources (still marked ~)
+- Source conflicts found (both sources named), and the audit findings that were deliberately NOT fixed (with reason)
+
+### Loop hygiene
+If this prompt was started via /loop and the run is complete, stop the loop rather than re-running the full update
+on each wakeup. A same-day re-fire should only check for releases due that day (e.g. BEA PCE/GDP) and report them.

@@ -10,6 +10,9 @@ This is a personal investment research project tracking a **silver (precious met
 
 - `silver-thesis-key-milestones.html` — the full research dashboard; no build step, open directly in a browser
 - `references/Silver Nine Driver Framework August 2026.pdf` — the underlying framework document this dashboard tracks
+- `update-prompt.md` — the phased fortnightly update procedure (Phases 0–8 + Final Step), source rules, colour and table-integrity rules
+- `run-audit.md` — independent audit protocol: Part A blind data re-check before edits, Part B section-by-section audit after edits, Part C verification checks
+- `check_tables.py` — table validator (`python -I check_tables.py`)
 
 ## The Nine Driver Framework
 
